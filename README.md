@@ -30,7 +30,7 @@
 
 ## Overview
 
-**ZScope is a Windows desktop application for electrochemical impedance spectroscopy (EIS) modelling and analysis.** It brings circuit construction, interactive simulation, parameter fitting, data validation, uncertainty estimation, distribution-of-relaxation-times (DRT) analysis, and conversion of fitted parameters into physical quantities into one workflow.
+**ZScope is a Windows desktop application for electrochemical impedance spectroscopy (EIS) modelling and analysis.** It brings circuit construction, interactive simulation, parameter fitting, data validation, uncertainty estimation, distribution-of-relaxation-times (DRT) analysis, and conversion of fitted parameters into physical quantities into one workflow. It also analyses intensity-modulated photocurrent and photovoltage spectra (IMPS/IMVS) of photoelectrodes and solar cells.
 
 The central idea is to keep the circuit, measured spectrum, simulated response, fitted parameters, and reported quantities connected. Build or edit a circuit visually, see how it changes the spectrum, fit it to experimental data, assess the fit and parameter uncertainty, and report derived quantities with their units and assumptions.
 
@@ -60,8 +60,8 @@ ZScope is designed for researchers working with electrochemical systems, materia
 
 ### Data validation and DRT
 
-- Perform Kramers–Kronig (KK) consistency checks to help assess whether a spectrum is compatible with the assumptions used in impedance analysis.
-- Calculate a distribution of relaxation times (DRT) using non-negative regularisation.
+- Perform Kramers–Kronig (KK) consistency checks to help assess whether a spectrum is compatible with the assumptions used in impedance analysis. The check fits a linear Kramers–Kronig model and reports a verdict statistic that compares the residuals with the noise level estimated from the spectrum itself, together with a plot of the signed residuals against frequency.
+- Calculate a distribution of relaxation times (DRT) using non-negative regularisation, with the regularisation strength chosen from the L-curve.
 - Inspect DRT features and use the result to support circuit interpretation.
 - Treat validation, fitting, and DRT as complementary analyses: none by itself proves that a chosen circuit is physically unique.
 
@@ -71,6 +71,12 @@ ZScope is designed for researchers working with electrochemical systems, materia
 - Calculate quantities such as area-specific resistance, resistivity, and conductivity when the required inputs and assumptions are available.
 - Estimate effective capacitance from a constant-phase element using documented conversion approaches.
 - Carry units and relevant conventions into the reported results so derived values are easier to interpret and reproduce.
+- Analyse a series of fits against temperature, pressure, time or potential: activation energy (Arrhenius, in two conventions), reaction order (power law), rate constant and half-life (exponential), and flat-band potential and dopant density (Mott–Schottky), each with its propagated uncertainty.
+
+### IMPS and IMVS
+
+- Analyse intensity-modulated photocurrent and photovoltage spectra in a dedicated window, as a series over light intensity or bias.
+- Report characteristic frequencies and time constants for every arc, charge-transfer and recombination rate constants, collection efficiency from matched IMPS/IMVS pairs, and diffusion coefficient and diffusion length when the film thickness is given.
 
 ### Import, projects, and reporting
 
@@ -78,6 +84,7 @@ ZScope is designed for researchers working with electrochemical systems, materia
 - Inspect the data and compare measured and fitted responses in the main plots.
 - Save a project containing the data and analysis state, then reopen it to continue working.
 - Export plots and analysis results for further examination, reporting, and publication preparation.
+- Drive the same analyses from Python scripts, either through the importable scripting interface or in the script editor inside the application, so that a complete workflow can be recorded and repeated.
 
 ## Workflow
 
@@ -97,16 +104,16 @@ The steps are a guide rather than a guarantee that every dataset supports every 
 
 ## Verification and limitations
 
-ZScope's numerical methods were tested against synthetic spectra with known parameters and reference calculations. The published software study includes tests of forward circuit solutions, parameter recovery, uncertainty estimates, KK validation, DRT behaviour, and geometry-related transformations.
+ZScope's numerical methods were tested against synthetic spectra with known parameters, against closed-form calculations, and on published measured spectra. The accompanying software paper reports tests of the circuit solver, KK validation, DRT resolution, parameter recovery, uncertainty estimates, and the conversion of fitted parameters into physical quantities.
 
-Examples of verification reported in the study include:
+Examples of verification reported in the paper include:
 
-- **Circuit solution:** a 400-frequency, 11-decade comparison for a delta–star network gave a maximum deviation of approximately \(6.2 \times 10^{-15}\) between the tested implementations.
-- **Parameter recovery:** 300 synthetic fits across five reference circuits, three noise conditions, and two starting modes converged in the reported test set. Recovery depended on the circuit and noise condition; difficult CPE parameters were less reliably identified.
-- **Uncertainty estimates:** repeated-trial tests compared conventional and robust covariance estimates, including data contaminated with outliers. The robust sandwich estimator improved nominal confidence-interval coverage in the contaminated-data tests.
-- **KK checks:** large-scale synthetic testing examined how detection depends on the size of a distortion relative to measurement noise.
-- **DRT:** tests evaluated peak merging and separation, showing that nearby processes can be unresolved and that peak count and peak parameters should not be interpreted without regard to resolution limits.
-- **Geometry transformations:** numerical tests checked the consistency of unit- and geometry-dependent conversions.
+- **Circuit solution:** six circuits, including an unbalanced Wheatstone bridge that admits no series or parallel reduction, were compared with closed-form impedances at 400 frequencies from 10⁻⁴ to 10⁷ Hz. The largest relative deviation was 6.1 × 10⁻¹⁵, the level of double-precision rounding.
+- **KK checks:** 15,600 synthetic spectra established the false-alarm rate on compliant data and the detection rate for drifting data. Detection of the drifts tested falls substantially at 1% measurement noise, so a compliant verdict on noisy data means that no violation was detected, not that none exists.
+- **DRT:** 1,080 synthetic spectra established how far apart two processes must be in relaxation time to be resolved as separate peaks at each noise level.
+- **Parameter recovery:** 150 fits of five reference circuits from random starting values, without noise and at 2% and 5% noise, all converged. For the identifiable circuits the median error of every parameter was below 4.3% at 2% noise and below 6.1% at 5% noise. A deliberately non-identifiable circuit was flagged by the identifiability diagnostics in 8 of 10 fits. On 54 measured cells, the fitted parameters agreed with an independent implementation (impedance.py) to better than 0.05%.
+- **Uncertainty estimates:** 2,160 fits compared the ordinary least-squares and the robust (sandwich) covariance estimators. When the noise differed from the assumed model, the sandwich estimator kept the coverage of nominal 95% intervals at 93.0% to 93.9%, against 88.7% to 89.2% for the ordinary estimator. Bayesian credible intervals covered the true values at 91.7% to 95.0%.
+- **Physical quantities:** all 50 checks of the geometric transformations reproduced their closed-form values exactly. In series of simulated spectra, activation energy, reaction order, rate constant, dopant density and flat-band potential were recovered with biases below 0.7%, and with reported uncertainties consistent with the scatter between series.
 
 These tests support the implementation of the methods under the tested conditions; they do **not** establish that every fitted circuit is unique or that fitted elements automatically correspond to distinct physical mechanisms. Correlated parameters, overlapping relaxation processes, noise, model choice, and experimental non-stationarity can limit interpretation. See the paper and Supporting Information for the test designs, quantitative results, and limitations.
 
@@ -136,13 +143,15 @@ If ZScope is useful in your research, please cite the software and its accompany
   author  = {Mohammadi, Tecush and Sharifi, Tayebeh},
   title   = {ZScope},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.4.0},
   doi     = {10.5281/zenodo.20357547},
   url     = {https://github.com/Tecush/ZScope}
 }
 ```
 
 For the exact bibliographic details of the software paper, please use the published article record.
+
+The synthetic spectra, numerical results and benchmark scripts behind the verification reported in the paper are available at [10.5281/zenodo.24739411](https://doi.org/10.5281/zenodo.24739411).
 
 ## Support and contact
 
